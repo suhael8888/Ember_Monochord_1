@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cinder-Hearth Monochord</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <header id="hud" class="hidden" aria-label="Game Heads-Up Display">
+      <div class="hud-group">
+        <div class="hud-pill"><span class="label">LEVEL</span><span id="hud-level" class="val">1/10</span></div>
+        <div class="hud-pill"><span class="label">SCORE</span><span id="hud-score" class="val">0</span></div>
+        <div class="hud-pill"><span class="label">LIVES</span><span id="hud-lives" class="val lives">❤️❤️❤️</span></div>
+        <div class="hud-pill"><span class="label">TIME</span><span id="hud-timer" class="val">90s</span></div>
+      </div>
+      <div class="hud-group hud-center">
+        <div class="hud-pill ratio-pill"><span class="label">TARGET</span><span id="hud-target" class="val gold">1:1</span></div>
+        <div class="hud-pill ratio-pill"><span class="label">CURRENT</span><span id="hud-current" class="val">1:1</span></div>
+        <div class="hud-pill"><span class="label">TUNED</span><span id="hud-activations" class="val">0/2</span></div>
+      </div>
+      <div class="hud-group hud-actions">
+        <button id="btn-hud-sound" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        <button id="btn-hud-pause" class="icon-btn" title="Pause Game" aria-label="Pause Game">⏸</button>
+      </div>
+    </header>
+
+    <main id="canvas-wrap">
+      <canvas id="gameCanvas" width="960" height="600"></canvas>
+
+      <!-- Main Menu Overlay -->
+      <section id="screen-menu" class="overlay active">
+        <div class="menu-card">
+          <div class="emblem">⚒️</div>
+          <h1 class="title">CINDER-HEARTH<br /><span>MONOCHORD</span></h1>
+          <p class="subtitle">Divide the glowing forge strings. Strike true harmonic ratios. Escape the furnace.</p>
+          <div class="menu-buttons">
+            <button id="btn-play" class="btn btn-primary">Play Game</button>
+            <button id="btn-select-level" class="btn btn-secondary">Select Level</button>
+            <button id="btn-how-to-play" class="btn btn-secondary">How to Play</button>
+            <button id="btn-menu-sound" class="btn btn-ghost">Sound: ON</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Level Select Overlay -->
+      <section id="screen-levels" class="overlay">
+        <div class="panel-card wide">
+          <h2>Select Forge Level</h2>
+          <div id="level-grid" class="level-grid"></div>
+          <div class="panel-footer">
+            <button id="btn-levels-back" class="btn btn-secondary">Back to Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- How To Play Overlay -->
+      <section id="screen-howto" class="overlay">
+        <div class="panel-card">
+          <h2>How to Play</h2>
+          <ul class="howto-list">
+            <li><strong>Move Blacksmith:</strong> <code>W A S D</code> or <code>Arrow Keys</code> (avoid glowing charcoal drafts!).</li>
+            <li><strong>Select String Bridge:</strong> Walk near a string and press <code>E</code> / <code>Tab</code>, press number keys <code>1–6</code>, or click directly on a bridge.</li>
+            <li><strong>Slide Bridge:</strong> Hold <code>A/D</code> or <code>Left/Right</code> in bridge mode, or <strong>drag the bridge with your mouse</strong>.</li>
+            <li><strong>Strike &amp; Confirm Ratio:</strong> Press <code>Space</code> or <code>Enter</code> (or release mouse on target glow / click button) to pluck the string and lock the harmonic ratio.</li>
+            <li><strong>Conveyors &amp; Reversals:</strong> Moving forge belts carry you! In later levels, every <strong>3rd successful activation</strong> reverses belt direction.</li>
+            <li><strong>Escape:</strong> Tune all strings in the level to unlock the glowing <strong>Exit Gate</strong> on the right, then walk through it.</li>
+          </ul>
+          <div class="panel-footer">
+            <button id="btn-howto-back" class="btn btn-primary">Got It</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section id="screen-pause" class="overlay">
+        <div class="panel-card compact">
+          <h2>Forge Paused</h2>
+          <div class="menu-buttons">
+            <button id="btn-resume" class="btn btn-primary">Resume</button>
+            <button id="btn-pause-restart" class="btn btn-secondary">Restart Level</button>
+            <button id="btn-pause-menu" class="btn btn-ghost">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Level Complete Overlay -->
+      <section id="screen-complete" class="overlay">
+        <div class="panel-card compact">
+          <h2 class="gold-text">Level Complete!</h2>
+          <p id="complete-subtitle" class="subtitle"></p>
+          <div class="stats-grid">
+            <div class="stat"><span>Time Bonus</span><strong id="stat-time-bonus">0</strong></div>
+            <div class="stat"><span>Level Score</span><strong id="stat-level-score">0</strong></div>
+            <div class="stat"><span>Total Score</span><strong id="stat-total-score">0</strong></div>
+          </div>
+          <div class="menu-buttons">
+            <button id="btn-next-level" class="btn btn-primary">Next Level</button>
+            <button id="btn-complete-restart" class="btn btn-secondary">Replay Level</button>
+            <button id="btn-complete-menu" class="btn btn-ghost">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over Overlay -->
+      <section id="screen-gameover" class="overlay">
+        <div class="panel-card compact">
+          <h2 class="danger-text">Forge Extinguished</h2>
+          <p id="gameover-reason" class="subtitle">You ran out of lives.</p>
+          <div class="stats-grid">
+            <div class="stat"><span>Reached</span><strong id="stat-go-level">Level 1</strong></div>
+            <div class="stat"><span>Final Score</span><strong id="stat-go-score">0</strong></div>
+          </div>
+          <div class="menu-buttons">
+            <button id="btn-go-restart" class="btn btn-primary">Try Again</button>
+            <button id="btn-go-menu" class="btn btn-ghost">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Victory Overlay -->
+      <section id="screen-victory" class="overlay">
+        <div class="panel-card compact">
+          <div class="emblem">🏆</div>
+          <h2 class="gold-text">Master of the Cinder-Hearth!</h2>
+          <p class="subtitle">All 10 harmonic forges have been tempered and mastered.</p>
+          <div class="stats-grid">
+            <div class="stat"><span>Final Score</span><strong id="stat-vic-score">0</strong></div>
+            <div class="stat"><span>Lives Left</span><strong id="stat-vic-lives">3</strong></div>
+          </div>
+          <div class="menu-buttons">
+            <button id="btn-vic-replay" class="btn btn-primary">Play Again</button>
+            <button id="btn-vic-menu" class="btn btn-ghost">Main Menu</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer id="controls-bar" class="hidden">
+      <span><kbd>WASD/Arrows</kbd> Move</span>
+      <span><kbd>1-6 / Click</kbd> Select Bridge</span>
+      <span><kbd>Drag</kbd> Slide Bridge</span>
+      <span><kbd>Space / Enter</kbd> Pluck &amp; Confirm</span>
+      <span><kbd>E</kbd> Toggle Bridge Mode</span>
+      <span><kbd>P / Esc</kbd> Pause</span>
+      <span id="mode-indicator" class="mode-badge">MODE: WALK</span>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
